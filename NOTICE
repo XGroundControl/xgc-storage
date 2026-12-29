@@ -1,0 +1,11 @@
+XGC Storage
+Copyright (c) 2026 XGC Team
+
+The original source files, schemas, contracts, tests, build scripts and
+documentation in this repository are covered by
+LicenseRef-XGC-NonCommercial-1.0. The full terms appear in LICENSE.
+
+Statically linked Go standard library code and third-party Go modules
+(including github.com/XGroundControl/xgc-xrpc/go under Apache-2.0 and
+modernc.org/sqlite, SQLite and gRPC) remain under their own
+licenses and are disclosed verbatim in /usr/share/doc/xgc-storage/copyright.

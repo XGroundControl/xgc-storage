@@ -1,0 +1,62 @@
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      expected_version: {required: true, type: string}
+      expected_source_sha: {required: true, type: string}
+      prepare_action:
+        required: false
+        default: release
+        type: choice
+        options: [release, compatibility-verify]
+      apt_overlay_url: {required: false, default: "", type: string}
+      dependency_set_digest: {required: false, default: "", type: string}
+permissions:
+  contents: read
+env:
+  XGC2_PREPARE_ACTION: ${{ inputs.prepare_action }}
+  XGC2_APT_OVERLAY_URL: ${{ inputs.apt_overlay_url }}
+  XGC2_DEPENDENCY_SET_DIGEST: ${{ inputs.dependency_set_digest }}
+concurrency:
+  group: storage-release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debs:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-latest}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check requested source identity
+        env:
+          EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+          EXPECTED_VERSION: ${{ inputs.expected_version }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          test "$(awk -F': *' '/^version:/ {print $2;exit}' .xgc2/product.yml)" = "$EXPECTED_VERSION"
+      - name: Build and install the static storage package
+        run: |
+          set -euo pipefail
+          image='ghcr.io/xgc-team/xgc2-images/xgc2-build-focal-full-noetic@sha256:fce2d76fddf4f6439bf0a188249b731650febdc163befc360bed186b269d252a'
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -e GOMAXPROCS=2 -e EXPECTED_ARCH=${{ matrix.arch }} \
+            -e XGC2_PREPARE_ACTION -e XGC2_APT_OVERLAY_URL -e XGC2_DEPENDENCY_SET_DIGEST \
+            -e GITHUB_RUN_ID -e GITHUB_SHA -e GITHUB_WORKFLOW -e GITHUB_WORKFLOW_REF \
+            -e RUNNER_TEMP=/out \
+            -v "$GITHUB_WORKSPACE:/work" -v "$RUNNER_TEMP:/out" -w /work \
+            "$image" bash .xgc2/scripts/build_ci.sh
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: ${{ inputs.prepare_action == 'release' }}
+        with:
+          name: xgc-storage-debs-${{ matrix.arch }}
+          path: .ci/artifacts/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

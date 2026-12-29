@@ -1,0 +1,43 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: storage-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debs:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-latest}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build and install the static storage package
+        run: |
+          set -euo pipefail
+          image='ghcr.io/xgc-team/xgc2-images/xgc2-build-focal-full-noetic@sha256:fce2d76fddf4f6439bf0a188249b731650febdc163befc360bed186b269d252a'
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -e GOMAXPROCS=2 -e EXPECTED_ARCH=${{ matrix.arch }} \
+            -e GITHUB_RUN_ID -e GITHUB_SHA -e GITHUB_WORKFLOW -e GITHUB_WORKFLOW_REF \
+            -e RUNNER_TEMP=/out \
+            -v "$GITHUB_WORKSPACE:/work" -v "$RUNNER_TEMP:/out" -w /work \
+            "$image" bash .xgc2/scripts/build_ci.sh
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: github.event_name == 'push'
+        with:
+          name: xgc-storage-debs-${{ matrix.arch }}
+          path: .ci/artifacts/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
