@@ -1,0 +1,39 @@
+apt:
+  depends:
+  - ca-certificates
+  distribution: focal,jammy,noble
+  install:
+  - xgc-storage
+  package_architectures:
+    xgc-storage:
+    - amd64
+    - arm64
+  packages:
+  - xgc-storage
+id: xgc-storage
+kind: toolchain-apt
+name: Storage
+ownership:
+  paths:
+  - /usr/bin/xgc-storage
+  - /usr/bin/xgc-storage-admin
+  - /usr/share/xgc-storage/contracts
+  - /usr/share/xgc-storage/schemas
+  - /usr/share/xgc-storage/build.json
+  - /usr/share/doc/xgc-storage/copyright
+release:
+  apt_versions:
+    focal: 0.2.0-5~focal
+    jammy: 0.2.0-5~jammy
+    noble: 0.2.0-5~noble
+  dependency_policy: {}
+  ref: main
+  repository: XGroundControl/xgc-storage
+  requires: []
+schema: xgc2.product.v1
+summary: Go storage library with an optional local XRPC document service.
+usage:
+  install: sudo apt install xgc-storage
+  notes: Applications can embed the library. Start the daemon only for local clients requiring a socket.
+  smoke_test: xgc-storage --help
+version: 0.2.0-5

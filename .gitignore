@@ -1,0 +1,12 @@
+/build/
+__pycache__/
+*.db
+*.db-wal
+*.db-shm
+*.owner.lock
+
+/tests/faults/evidence/
+/.ci/
+!/modules/coredata/testdata/production/storage.db
+/xgc-storage
+/storage-admin

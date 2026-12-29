@@ -1,0 +1,14 @@
+{
+  "schema": "xgc.interfaces.v1",
+  "owner": "xgc-storage",
+  "provides": [
+    {
+      "id": "storage.documents",
+      "major": 1,
+      "definition": "contracts/documents.md",
+      "test": "server/native_test.go",
+      "artifact": "xgc-storage"
+    }
+  ],
+  "consumes": []
+}
